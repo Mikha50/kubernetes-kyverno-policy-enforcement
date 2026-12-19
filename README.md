@@ -225,11 +225,14 @@ helm upgrade policy-reporter policy-reporter/policy-reporter \
 | `kyverno test tests/mutation` | **3 passed, 0 failed** |
 | `kyverno apply` (compliant pod) | **9 pass, 0 fail** |
 | `kyverno apply` (6 non-compliant pods) | **8 expected violations caught** |
-| Namespace baseline generation (`vprofileapp`) | `NetworkPolicy`, `ResourceQuota`, `LimitRange`, and `regcred` `Secret` created automatically |
+| Namespace baseline generation (`vprofileapp`) | `NetworkPolicy`, `ResourceQuota`, `LimitRange`, and `regcred` `Secret` (`generateExisting: true`) created automatically |
 | Audit → `PolicyReport` | `compliant-pod`: 9 PASS / 0 FAIL; `bad-privileged-pod`: 2 FAIL; `bad-root-pod`: 1 FAIL |
 | `Enforce` mode admission blocking | All 5 non-compliant test pods blocked with actionable violation messages |
+| `PolicyException` live enforcement bypass | `approved-debug-test` (`:latest` + `hostPath`) reached `1/1 Running` via `allow-legacy-debug-pod` |
 | Automatic `Mutation` | Injected `team`/`environment` labels, `runAsNonRoot`, `readOnlyRootFilesystem`, `allowPrivilegeEscalation: false`, and default `requests`/`limits` |
 | Policy Reporter UI | Visualized **63 policy results** across `vprofile` (existing workload violations) and `vprofileapp` (100% pass) |
+| Prometheus `/metrics` endpoint | Exposed live `policy_report_result{category,kind,name,namespace,policy,severity,status}` metrics |
+| Real-time Webhook Alerts | Verified live `POST` violation payloads delivered by `Policy-Reporter` to webhook endpoint (e.g., `vprofile/StatefulSet/vprodb`, `severity: high`, `status: fail`) |
 
 ### Dashboard Preview
 

@@ -1,0 +1,36 @@
+# This pod intentionally uses ':latest' and a 'hostPath' volume.
+# It is allowed ONLY because it matches PolicyException 'allow-legacy-debug-pod'
+# (name: approved-debug-*, namespace: vprofileapp), while still enforcing all other policies.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: approved-debug-test
+  namespace: vprofileapp
+spec:
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+  containers:
+    - name: debug
+      image: docker.io/library/busybox:latest
+      command: ["sh", "-c", "sleep 3600"]
+      securityContext:
+        privileged: false
+        allowPrivilegeEscalation: false
+        runAsNonRoot: true
+        readOnlyRootFilesystem: true
+      resources:
+        requests:
+          cpu: 50m
+          memory: 64Mi
+        limits:
+          cpu: 100m
+          memory: 128Mi
+      volumeMounts:
+        - name: host-log
+          mountPath: /host-log
+          readOnly: true
+  volumes:
+    - name: host-log
+      hostPath:
+        path: /var/log
