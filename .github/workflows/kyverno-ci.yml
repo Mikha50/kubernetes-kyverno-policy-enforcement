@@ -1,0 +1,30 @@
+name: Kyverno Policy Validation
+
+on:
+  pull_request:
+    paths:
+      - "policies/**"
+      - "samples/**"
+      - "tests/**"
+      - "scripts/validate-policies.sh"
+  push:
+    branches:
+      - main
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Kyverno CLI
+        run: |
+          curl -sLO https://github.com/kyverno/kyverno/releases/download/v1.13.4/kyverno-cli_v1.13.4_linux_x86_64.tar.gz
+          tar -xzf kyverno-cli_v1.13.4_linux_x86_64.tar.gz kyverno
+          sudo mv kyverno /usr/local/bin/
+          rm -f kyverno-cli_v1.13.4_linux_x86_64.tar.gz
+          kyverno version
+
+      - name: Run policy validation script
+        run: bash scripts/validate-policies.sh

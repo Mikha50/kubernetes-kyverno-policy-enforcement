@@ -1,0 +1,32 @@
+apiVersion: cli.kyverno.io/v1alpha1
+kind: Test
+metadata:
+  name: mutation-policies-test
+policies:
+  - ../../policies/mutation/inject-security-context.yaml
+  - ../../policies/mutation/inject-default-resources.yaml
+  - ../../policies/mutation/inject-org-labels.yaml
+resources:
+  - ../../samples/mutation-test-pod.yaml
+results:
+  - policy: inject-secure-security-context
+    rule: add-default-security-context
+    resources: [mutation-test-pod]
+    kind: Pod
+    namespace: vprofileapp
+    patchedResource: patched-step1-secctx.yaml
+    result: pass
+  - policy: inject-default-resources
+    rule: add-default-container-resources
+    resources: [mutation-test-pod]
+    kind: Pod
+    namespace: vprofileapp
+    patchedResource: patched-step2-resources.yaml
+    result: pass
+  - policy: inject-org-labels
+    rule: add-standard-labels-to-workloads
+    resources: [mutation-test-pod]
+    kind: Pod
+    namespace: vprofileapp
+    patchedResource: patched-pod.yaml
+    result: pass

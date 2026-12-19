@@ -1,0 +1,41 @@
+apiVersion: kyverno.io/v1
+kind: ClusterPolicy
+metadata:
+  name: inject-org-labels
+  annotations:
+    policies.kyverno.io/title: Inject Standard Organizational Labels
+    policies.kyverno.io/category: Governance
+    policies.kyverno.io/severity: low
+    policies.kyverno.io/description: >-
+      Adds standard team and environment labels to new workloads when missing.
+spec:
+  rules:
+    - name: add-standard-labels-to-workloads
+      match:
+        any:
+          - resources:
+              kinds:
+                - Pod
+                - Deployment
+                - StatefulSet
+                - DaemonSet
+      exclude:
+        any:
+          - resources:
+              namespaces:
+                - kube-system
+                - kube-public
+                - kube-node-lease
+                - kyverno
+                - kube-flannel
+                - metallb-system
+                - ingress-nginx
+                - local-path-storage
+                - policy-reporter
+                - awx
+      mutate:
+        patchStrategicMerge:
+          metadata:
+            labels:
+              +(team): "platform"
+              +(environment): "dev"

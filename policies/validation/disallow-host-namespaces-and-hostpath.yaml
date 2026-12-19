@@ -1,0 +1,72 @@
+apiVersion: kyverno.io/v1
+kind: ClusterPolicy
+metadata:
+  name: disallow-host-namespaces-and-hostpath
+  annotations:
+    policies.kyverno.io/title: Disallow Host Namespaces and hostPath Volumes
+    policies.kyverno.io/category: Pod Security Standards (Baseline)
+    policies.kyverno.io/severity: high
+    policies.kyverno.io/description: >-
+      Sharing host namespaces (hostNetwork, hostPID, hostIPC) or mounting hostPath volumes
+      exposes the underlying node and must be disallowed in application namespaces.
+spec:
+  validationFailureAction: Enforce
+  background: true
+  rules:
+    - name: disallow-host-namespaces
+      match:
+        any:
+          - resources:
+              kinds:
+                - Pod
+      exclude:
+        any:
+          - resources:
+              namespaces:
+                - kube-system
+                - kube-public
+                - kube-node-lease
+                - kyverno
+                - kube-flannel
+                - metallb-system
+                - ingress-nginx
+                - local-path-storage
+                - policy-reporter
+                - awx
+      validate:
+        message: >-
+          Sharing the host namespaces is disallowed. The fields spec.hostNetwork,
+          spec.hostIPC, and spec.hostPID must be unset or set to 'false'.
+        pattern:
+          spec:
+            =(hostPID): false
+            =(hostIPC): false
+            =(hostNetwork): false
+    - name: disallow-host-path
+      match:
+        any:
+          - resources:
+              kinds:
+                - Pod
+      exclude:
+        any:
+          - resources:
+              namespaces:
+                - kube-system
+                - kube-public
+                - kube-node-lease
+                - kyverno
+                - kube-flannel
+                - metallb-system
+                - ingress-nginx
+                - local-path-storage
+                - policy-reporter
+                - awx
+      validate:
+        message: >-
+          hostPath volumes are forbidden in application namespaces.
+          Use PersistentVolumeClaims or emptyDir instead.
+        pattern:
+          spec:
+            =(volumes):
+              - X(hostPath): "null"

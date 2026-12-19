@@ -1,0 +1,50 @@
+apiVersion: kyverno.io/v1
+kind: ClusterPolicy
+metadata:
+  name: inject-secure-security-context
+  annotations:
+    policies.kyverno.io/title: Inject Secure SecurityContext Defaults
+    policies.kyverno.io/category: Security Defaults
+    policies.kyverno.io/severity: medium
+    policies.kyverno.io/description: >-
+      Automatically injects runAsNonRoot, readOnlyRootFilesystem, and
+      allowPrivilegeEscalation=false into incoming Pods when not already specified.
+spec:
+  rules:
+    - name: add-default-security-context
+      match:
+        any:
+          - resources:
+              kinds:
+                - Pod
+      exclude:
+        any:
+          - resources:
+              namespaces:
+                - kube-system
+                - kube-public
+                - kube-node-lease
+                - kyverno
+                - kube-flannel
+                - metallb-system
+                - ingress-nginx
+                - local-path-storage
+                - policy-reporter
+                - awx
+      mutate:
+        patchStrategicMerge:
+          spec:
+            securityContext:
+              +(runAsNonRoot): true
+            =(initContainers):
+              - (name): "*"
+                securityContext:
+                  +(runAsNonRoot): true
+                  +(readOnlyRootFilesystem): true
+                  +(allowPrivilegeEscalation): false
+            containers:
+              - (name): "*"
+                securityContext:
+                  +(runAsNonRoot): true
+                  +(readOnlyRootFilesystem): true
+                  +(allowPrivilegeEscalation): false

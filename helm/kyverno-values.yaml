@@ -1,0 +1,88 @@
+# Kyverno Helm Chart 3.3.7 (App v1.13.4) — Compatible with Kubernetes v1.30.14
+# Install:
+#   helm repo add kyverno https://kyverno.github.io/kyverno/
+#   helm repo update
+#   helm install kyverno kyverno/kyverno -n kyverno --create-namespace --version 3.3.7 -f helm/kyverno-values.yaml
+
+crds:
+  install: true
+
+# High Availability admission controller (3 replicas spread across workers)
+admissionController:
+  replicas: 3
+  container:
+    resources:
+      limits:
+        memory: 384Mi
+      requests:
+        cpu: 100m
+        memory: 128Mi
+
+backgroundController:
+  enabled: true
+  replicas: 2
+  resources:
+    limits:
+      memory: 256Mi
+    requests:
+      cpu: 50m
+      memory: 128Mi
+
+cleanupController:
+  enabled: true
+  replicas: 1
+  resources:
+    limits:
+      memory: 128Mi
+    requests:
+      cpu: 50m
+      memory: 64Mi
+
+reportsController:
+  enabled: true
+  replicas: 2
+  resources:
+    limits:
+      memory: 256Mi
+    requests:
+      cpu: 50m
+      memory: 128Mi
+
+# Enable PolicyException resources (restricted to kyverno namespace for security)
+features:
+  policyExceptions:
+    enabled: true
+    namespace: "kyverno"
+
+# Protect system & infrastructure namespaces from admission webhooks
+config:
+  excludeGroups:
+    - system:nodes
+  webhooks:
+    namespaceSelector:
+      matchExpressions:
+        - key: kubernetes.io/metadata.name
+          operator: NotIn
+          values:
+            - kube-system
+            - kube-public
+            - kube-node-lease
+            - kyverno
+            - kube-flannel
+            - metallb-system
+            - ingress-nginx
+            - local-path-storage
+            - policy-reporter
+            - awx
+  resourceFilters:
+    - "[Event,*,*]"
+    - "[*,kube-system,*]"
+    - "[*,kube-public,*]"
+    - "[*,kube-node-lease,*]"
+    - "[*,kyverno,*]"
+    - "[*,kube-flannel,*]"
+    - "[*,metallb-system,*]"
+    - "[*,ingress-nginx,*]"
+    - "[*,local-path-storage,*]"
+    - "[*,policy-reporter,*]"
+    - "[*,awx,*]"

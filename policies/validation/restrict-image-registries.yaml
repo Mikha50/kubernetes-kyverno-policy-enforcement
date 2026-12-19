@@ -1,0 +1,44 @@
+apiVersion: kyverno.io/v1
+kind: ClusterPolicy
+metadata:
+  name: restrict-image-registries
+  annotations:
+    policies.kyverno.io/title: Restrict Image Registries
+    policies.kyverno.io/category: Supply Chain Security
+    policies.kyverno.io/severity: high
+    policies.kyverno.io/description: >-
+      Only container images from trusted registries are allowed in application namespaces.
+spec:
+  validationFailureAction: Enforce
+  background: true
+  rules:
+    - name: validate-registries
+      match:
+        any:
+          - resources:
+              kinds:
+                - Pod
+      exclude:
+        any:
+          - resources:
+              namespaces:
+                - kube-system
+                - kube-public
+                - kube-node-lease
+                - kyverno
+                - kube-flannel
+                - metallb-system
+                - ingress-nginx
+                - local-path-storage
+                - policy-reporter
+                - awx
+      validate:
+        message: >-
+          Untrusted container registry detected. Images must come from one of:
+          ghcr.io/*, quay.io/*, registry.k8s.io/*, or docker.io/library/*.
+        pattern:
+          spec:
+            =(initContainers):
+              - image: "ghcr.io/* | quay.io/* | registry.k8s.io/* | docker.io/library/*"
+            containers:
+              - image: "ghcr.io/* | quay.io/* | registry.k8s.io/* | docker.io/library/*"

@@ -1,0 +1,24 @@
+apiVersion: kyverno.io/v2
+kind: PolicyException
+metadata:
+  name: allow-legacy-debug-pod
+  namespace: kyverno
+spec:
+  exceptions:
+    - policyName: disallow-host-namespaces-and-hostpath
+      ruleNames:
+        - disallow-host-path
+        - autogen-disallow-host-path
+    - policyName: disallow-latest-tag
+      ruleNames:
+        - validate-image-tag
+        - autogen-validate-image-tag
+  match:
+    any:
+      - resources:
+          kinds:
+            - Pod
+          namespaces:
+            - vprofileapp
+          names:
+            - approved-debug-*

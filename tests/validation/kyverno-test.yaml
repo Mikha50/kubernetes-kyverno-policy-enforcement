@@ -1,0 +1,126 @@
+apiVersion: cli.kyverno.io/v1alpha1
+kind: Test
+metadata:
+  name: validation-policies-test
+policies:
+  - ../../policies/validation/disallow-privileged.yaml
+  - ../../policies/validation/disallow-privilege-escalation.yaml
+  - ../../policies/validation/require-non-root.yaml
+  - ../../policies/validation/require-requests-limits.yaml
+  - ../../policies/validation/restrict-image-registries.yaml
+  - ../../policies/validation/disallow-latest-tag.yaml
+  - ../../policies/validation/disallow-host-namespaces-and-hostpath.yaml
+resources:
+  - ../../samples/compliant-pod.yaml
+  - ../../samples/non-compliant-privileged-pod.yaml
+  - ../../samples/non-compliant-root-pod.yaml
+  - ../../samples/non-compliant-no-limits-pod.yaml
+  - ../../samples/non-compliant-untrusted-image-pod.yaml
+  - ../../samples/non-compliant-latest-tag-pod.yaml
+  - ../../samples/non-compliant-hostpath-pod.yaml
+results:
+  # Compliant pod passes every validation rule
+  - policy: disallow-privileged-containers
+    rule: privileged-containers
+    resources: [compliant-pod]
+    kind: Pod
+    namespace: vprofileapp
+    result: pass
+  - policy: disallow-privilege-escalation
+    rule: privilege-escalation
+    resources: [compliant-pod]
+    kind: Pod
+    namespace: vprofileapp
+    result: pass
+  - policy: require-run-as-non-root
+    rule: run-as-non-root
+    resources: [compliant-pod]
+    kind: Pod
+    namespace: vprofileapp
+    result: pass
+  - policy: require-requests-limits
+    rule: validate-resources
+    resources: [compliant-pod]
+    kind: Pod
+    namespace: vprofileapp
+    result: pass
+  - policy: restrict-image-registries
+    rule: validate-registries
+    resources: [compliant-pod]
+    kind: Pod
+    namespace: vprofileapp
+    result: pass
+  - policy: disallow-latest-tag
+    rule: require-image-tag
+    resources: [compliant-pod]
+    kind: Pod
+    namespace: vprofileapp
+    result: pass
+  - policy: disallow-latest-tag
+    rule: validate-image-tag
+    resources: [compliant-pod]
+    kind: Pod
+    namespace: vprofileapp
+    result: pass
+  - policy: disallow-host-namespaces-and-hostpath
+    rule: disallow-host-namespaces
+    resources: [compliant-pod]
+    kind: Pod
+    namespace: vprofileapp
+    result: pass
+  - policy: disallow-host-namespaces-and-hostpath
+    rule: disallow-host-path
+    resources: [compliant-pod]
+    kind: Pod
+    namespace: vprofileapp
+    result: pass
+
+  # Non-compliant pods fail their respective policies
+  - policy: disallow-privileged-containers
+    rule: privileged-containers
+    resources: [bad-privileged-pod]
+    kind: Pod
+    namespace: vprofileapp
+    result: fail
+  - policy: disallow-privilege-escalation
+    rule: privilege-escalation
+    resources: [bad-privileged-pod]
+    kind: Pod
+    namespace: vprofileapp
+    result: fail
+  - policy: require-run-as-non-root
+    rule: run-as-non-root
+    resources: [bad-root-pod]
+    kind: Pod
+    namespace: vprofileapp
+    result: fail
+  - policy: require-requests-limits
+    rule: validate-resources
+    resources: [bad-no-limits-pod]
+    kind: Pod
+    namespace: vprofileapp
+    result: fail
+  - policy: restrict-image-registries
+    rule: validate-registries
+    resources: [bad-untrusted-image-pod]
+    kind: Pod
+    namespace: vprofileapp
+    result: fail
+  - policy: disallow-latest-tag
+    rule: validate-image-tag
+    resources: [bad-latest-tag-pod]
+    kind: Pod
+    namespace: vprofileapp
+    result: fail
+  - policy: disallow-host-namespaces-and-hostpath
+    rule: disallow-host-namespaces
+    resources: [bad-hostpath-pod]
+    kind: Pod
+    namespace: vprofileapp
+    result: fail
+  - policy: disallow-host-namespaces-and-hostpath
+    rule: disallow-host-path
+    resources: [bad-hostpath-pod]
+    kind: Pod
+    namespace: vprofileapp
+    result: fail
